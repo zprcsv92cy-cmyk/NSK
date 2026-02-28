@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NSK Lag</title>
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./app.css?v=42">
+
+  <!-- NUCLEAR RESET: https://.../?reset=1 -->
+  <script>
+  (async () => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('reset') !== '1') return;
+
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+
+    if (window.caches) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+
+    const url = new URL(location.href);
+    url.searchParams.delete('reset');
+    location.replace(url.toString());
+  })();
+  </script>
+
+  <script defer src="./app.js?v=42"></script>
+</head>
+
+<body>
+  <header class="header">
+    <img src="./icon-192.png" class="logo" alt="NSK">
+    <div class="headText">
+      <h1>NSK Lag</h1>
+      <div class="subtitle">Poolspel • Lag • Byten • PDF</div>
+    </div>
+    <div id="versionBox" class="versionPill">v42</div>
+  </header>
+
+  <!-- STARTSIDA -->
+  <main class="page">
+    <section class="homeCard">
+      <button class="homeBtn primary" id="openRosterBtn" type="button">Truppen team 18</button>
+      <button class="homeBtn primary" id="newPoolspelBtn" type="button">Skapa nytt poolspel</button>
+      <button class="homeBtn secondary" id="goalieStatsBtn" type="button">Statistik målvakter</button>
+    </section>
+
+    <section class="savedCard">
+      <h2>Sparade poolspel</h2>
+      <div id="poolspelList" class="small">Inga sparade poolspel ännu.</div>
+    </section>
+  <!-- POOLSPEL VIEW -->
+  <main class="page" id="poolView" style="display:none;">
+    <section class="navRow">
+      <button class="navBtn" id="backToHomeBtn" type="button">← Startsida</button>
+      <div class="pill" id="currentPoolLabel">Poolspel</div>
+    </section>
+
+    <section class="sectionCard">
+      <h2 id="poolTitle">Poolspel</h2>
+      <div class="small" id="poolMeta"></div>
+
+      <div class="grid2" style="margin-top:12px;">
+        <div>
+          <label class="label">Lag</label>
+          <select id="poolTeamSelect" class="select"></select>
+        </div>
+        <div>
+          <label class="label">Antal matcher</label>
+          <select id="poolMatchCount" class="select"></select>
+        </div>
+        <div>
+          <label class="label">Match</label>
+          <select id="poolMatchSelect" class="select"></select>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:10px;">
+          <button class="homeBtn primary" id="openMatchBtn" type="button" style="width:100%;">Öppna match</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MATCH EDITOR VIEW -->
+  <main class="page" id="matchView" style="display:none;">
+    <section class="navRow">
+      <button class="navBtn" id="backToPoolBtn" type="button">← Poolspel</button>
+      <div class="pill" id="matchPill">Lag 1 · Match 1</div>
+    </section>
+
+    <section class="sectionCard">
+      <div class="grid2">
+        <div>
+          <label class="label">Datum</label>
+          <input id="matchDate" class="textInput" placeholder="YYYY-MM-DD" />
+        </div>
+        <div>
+          <label class="label">Starttid</label>
+          <input id="matchTime" class="textInput" placeholder="HH:MM" />
+        </div>
+        <div>
+          <label class="label">Motståndare</label>
+          <input id="opponent" class="textInput" placeholder="Skriv motståndare" />
+        </div>
+        <div>
+          <label class="label">Plan</label>
+          <select id="arena" class="select"></select>
+        </div>
+        <div>
+          <label class="label">Antal i laget</label>
+          <select id="teamSize" class="select"></select>
+        </div>
+        <div>
+          <label class="label">Antal på plan</label>
+          <select id="onCourt" class="select"></select>
+        </div>
+        <div>
+          <label class="label">Perioder per match</label>
+          <select id="periodsCount" class="select"></select>
+        </div>
+        <div>
+          <label class="label">Periodtid (min)</label>
+          <select id="periodMin" class="select"></select>
+        </div>
+        <div style="grid-column:1/-1;">
+          <label class="label">Bytestid (sek)</label>
+          <select id="shiftSec" class="select"></select>
+        </div>
+      </div>
+
+      <div class="small" style="margin-top:10px;">Allt sparas automatiskt.</div>
+    </section>
+
+    <section class="sectionCard" style="margin-top:14px;">
+      <h2>Spelare (denna match)</h2>
+      <div id="playersGrid" class="playersGrid"></div>
+
+      <div style="margin-top:14px;">
+        <label class="label">Målvakt</label>
+        <select id="goalie" class="select"></select>
+      </div>
+
+      <div style="margin-top:14px;">
+        <label class="label">Tränare (för laget)</label>
+        <select id="coach" class="select" multiple size="6"></select>
+      </div>
+    </section>
+  </main>
+
+  </main>
+
+  <!-- TRUPP MODAL -->
+  <div id="rosterModal" class="modal" aria-hidden="true">
+    <div class="modalSheet" role="dialog" aria-modal="true" aria-labelledby="rosterTitle">
+      <div class="modalHeader">
+        <div id="rosterTitle" class="modalTitle">Truppen team 18</div>
+        <button class="closeBtn" id="closeRosterBtn" type="button">Stäng</button>
+      </div>
+
+      <div class="modalBody">
+        <div class="sectionCard">
+          <h3>Spelare</h3>
+          <div class="stack">
+            <input id="newPlayer" class="textInput" placeholder="Förnamn Efternamn" autocomplete="off" />
+            <button class="homeBtn primary" id="addPlayerBtn" type="button">Lägg till</button>
+          </div>
+          <div id="playerList" class="list"></div>
+        </div>
+
+        <div class="sectionCard" style="margin-top:14px;">
+          <h3>Tränare</h3>
+          <div class="stack">
+            <input id="newCoach" class="textInput" placeholder="Förnamn Efternamn" autocomplete="off" />
+            <button class="homeBtn primary" id="addCoachBtn" type="button">Lägg till</button>
+          </div>
+          <div id="coachList" class="list"></div>
+        </div>
+
+        <div class="sectionCard" style="margin-top:14px;">
+          <h3>Import (backup)</h3>
+          <div class="small">
+            Öppna din <b>nsk-lag-backup.json</b>, kopiera hela innehållet och klistra in nedan.
+          </div>
+          <textarea id="importText" class="textArea" rows="6" placeholder='{"players":[...],"coaches":[...]}'></textarea>
+          <div class="rowBtns">
+            <button class="ghostBtn" id="importBtn" type="button">Importera</button>
+            <button class="ghostBtn" id="clearImportBtn" type="button">Rensa</button>
+          </div>
+          <div id="importMsg" class="small"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    });
+  }
+</script>
+
+</body>
+</html>
